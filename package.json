@@ -14,7 +14,7 @@
     "sync:kit": "node scripts/sync-kit.mjs",
     "validate": "python scripts/validate_skill_catalog.py",
     "test": "node scripts/test-all.mjs",
-    "pack:dry": "npm run pack:dry --workspace=@astra-neon/kit"
+    "pack:dry": "npm run pack:dry --workspace=@vishnuvmx/astra-neon-kit"
   },
   "license": "MIT"
 }

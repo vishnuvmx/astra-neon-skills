@@ -45,7 +45,7 @@ try {
   test("kit manifest, plugin.json, and MIT/Apache-2.0 license files", () => {
     const kitDir = path.join(ROOT, "packages/kit");
     const pkg = JSON.parse(fs.readFileSync(path.join(kitDir, "package.json"), "utf8"));
-    assert.equal(pkg.name, "@astra-neon/kit");
+    assert.equal(pkg.name, "@vishnuvmx/astra-neon-kit");
     assert.equal(pkg.dependencies, undefined);
     assert.ok(["MIT", "Apache-2.0"].includes(pkg.license));
     for (const req of ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES/Apache-2.0.txt", "THIRD_PARTY_LICENSES/MIT-third-party.txt"]) {

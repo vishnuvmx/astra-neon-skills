@@ -1,4 +1,4 @@
-# astra-neon-skills (`@astra-neon/kit`)
+# astra-neon-skills (`@vishnuvmx/astra-neon-kit`)
 
 Godot-first (**4.5+ → latest**) AI game-development quality system built for **Google Antigravity** and **OpenAI Codex**.
 
@@ -15,7 +15,7 @@ Combines four pieces so frontier models (like Gemini 4 Neon / Helium) stop guess
 
 ### Option A: One-Command Preset (`astra-kit`)
 
-Link locally once from this repo (or use `npx @astra-neon/kit` once published to npm):
+Link locally once from this repo (or use `npx @vishnuvmx/astra-neon-kit` once published to npm):
 
 ```powershell
 cd packages/kit
