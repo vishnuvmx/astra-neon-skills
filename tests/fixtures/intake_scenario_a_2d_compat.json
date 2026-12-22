@@ -1,0 +1,20 @@
+{
+  "project_name": "SunlineRunner2D",
+  "engine": "godot",
+  "godot_version": "4.8",
+  "dimension": "2d",
+  "genre_loop": "Sprint, vault obstacles, chain near-misses, reach next checkpoint.",
+  "renderer": "compatibility",
+  "platforms": ["android", "web"],
+  "art_direction": "flat geometric vector silhouettes with subtle paper grain",
+  "palette_hex": ["#1B2230", "#3B4A62", "#F0B45A", "#F6F1E7", "#D95D5D"],
+  "unit_scale": "1m = 64px",
+  "physics_hz": 60,
+  "network": "solo",
+  "tier": "production",
+  "tools": {
+    "godot_bin": "godot",
+    "godot_mcp": false,
+    "blockbench_mcp": false
+  }
+}

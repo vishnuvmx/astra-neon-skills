@@ -1,0 +1,20 @@
+{
+  "project_name": "IronRingBrawler3D",
+  "engine": "godot",
+  "godot_version": "4.8",
+  "dimension": "3d",
+  "genre_loop": "Circle opponent, parry telegraphed swings, trigger ring-out knockback.",
+  "renderer": "forward_plus",
+  "platforms": ["desktop"],
+  "art_direction": "stylized mid-poly industrial arena with sharp rim separation",
+  "palette_hex": ["#161B24", "#2E3A4B", "#E07A3F", "#4CA6A8", "#ECE7DD"],
+  "unit_scale": "1 unit = 1m",
+  "physics_hz": 60,
+  "network": "online",
+  "tier": "production",
+  "tools": {
+    "godot_bin": "godot",
+    "godot_mcp": true,
+    "blockbench_mcp": true
+  }
+}

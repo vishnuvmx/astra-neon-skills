@@ -1,30 +1,44 @@
 ---
 name: astra-build-loop
-description: >-
-  Use during milestone implementation to enforce a build-verify-inspect-fix
-  loop with milestone commits and a 2-strike reset rule. Pair with /goal or a
-  Stop hook when true autonomous loop enforcement is required.
+description: "Use during milestone implementation to enforce phase-gated build-verify-inspect-fix discipline, git checkpoints, artifacts/game-progress.md continuity, and the two-strike reset rule."
+engine: universal
+dimension: any
+renderers: any
+platforms: any
+network: any
+tags: [workflow, loop, checkpoints, phase-gate]
+phase: any
+tier: any
+depends_on: []
+conflicts_with: []
+verify_script: scripts/verify-loop-gate.mjs
+budget: {lines: 150, tokens: 750}
 ---
 
-# Astra Build Loop
+# Astra Build Loop (Phase-Gated)
 
-Enforce inside-turn discipline. Note that Markdown alone **cannot** prevent an agent from stopping early—pair this skill with Antigravity `/goal` or `@astra-neon/hooks` (`Stop` hook) for harness-enforced persistence.
+Enforce strict inside-turn discipline. Markdown alone **cannot** stop an agent from exiting early—pair with Antigravity `/goal` or the `Stop` hook in `astra-persistent-harness` when autonomous enforcement is needed.
 
-## Workflow
+## Phase Gates (Commit After Each Passing Gate)
 
-1. **Check the contract**: Read `docs/plan.md`. Implement **only** the active milestone (e.g., Graybox before shaders/UI).
-2. **Build small, verify deterministically**:
-   - After each vertical change, run the project's black-box verifier (test suite, strict headless runner, or capture script) via `node scripts/astra/verify-loop-gate.mjs --cmd "<cmd>"` to get a compact `PASS`/`FAIL` summary without flooding context.
-3. **Inspect real output**:
-   - Never claim a UI, game, or script works without reading real command output, exit codes, and screenshots (when visual).
-4. **Fix defects and re-verify**:
-   - Loop until every Milestone criterion in `docs/plan.md` passes with real proof.
-5. **Commit clean checkpoints & log continuity**:
-   - Once verified, commit the working milestone (`git commit -m "milestone-1-graybox"`) before starting visuals/polish in a **fresh thread**.
-   - For multi-session projects, maintain a compact `artifacts/game-progress.md` (current intent, locked decisions, completed milestones, open defects, next action) so fresh threads resume cleanly with zero context poisoning.
+1. **Spec Lock** → `GAME_SPEC.md` + verified `docs/plan.md`
+2. **Greybox Core Loop** → movement, physics, state resets, zero art/shaders (`git commit -m "milestone-greybox"`)
+3. **Level & Camera** → locked unit scale, sightlines, camera framing (`git commit -m "milestone-level-camera"`)
+4. **Visual / Art Pass (fresh session)** → palette, lighting, PBR/stylized forms, shaders (`git commit -m "milestone-visual"`)
+5. **UI / HUD Pass (fresh session)** → `Theme`, anchors, multi-aspect captures (`git commit -m "milestone-ui"`)
+6. **Juice & Audio** → hit-stop, trauma shake, tweens, audio buses (`git commit -m "milestone-juice-audio"`)
+7. **Export / Perf Audit** → p95 frame time, bundle/export checks, release build smoke (`git commit -m "milestone-export-perf"`)
 
-## Hard Guardrails
+## Loop Inside Any Gate
 
-- **2-Strike Reset Rule**: If the same bug survives 2 fix attempts in a long thread, **stop patching**. Revert messy edits, open a clean thread, and invoke `astra-codebase-xray` on the committed code.
-- **No mixing passes**: Do not tune core physics/logic, custom shaders, and HUD polish in the same pass.
-- **Output diet**: Report only files changed, verification proof (`PASS`/`FAIL`), and bugs fixed.
+1. Read `AGENTS.md`, `GAME_SPEC.md`, and `docs/plan.md`. Implement **only** the active gate.
+2. Run the gate verifier through the compact wrapper:
+   ```bash
+   node scripts/verify-loop-gate.mjs --cmd "<verify-cmd>"
+   ```
+3. Inspect real output / captures; fix root causes; re-verify.
+4. Update `artifacts/game-progress.md` (intent, locked decisions, completed gates, open defects, next action) and commit cleanly before starting the next session.
+
+## Two-Strike Reset Rule
+
+If the same bug survives **2 fix attempts** or regresses physics/core invariants: **stop patching**, revert messy edits (`git checkout -- .`), open a **fresh session**, and invoke `astra-codebase-xray`.

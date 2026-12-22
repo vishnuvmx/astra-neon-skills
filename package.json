@@ -1,20 +1,20 @@
 {
   "name": "astra-neon-skills-monorepo",
   "private": true,
-  "version": "0.1.0",
-  "description": "Modular, low-token Antigravity skills, zero-token verification scripts, and persistent loop hooks inspired by Astra-style workflows.",
+  "version": "0.2.0",
+  "description": "Godot-first (4.5+) AI game-dev quality system with godot-director intake, metadata skill sorting, deterministic validators, and @astra-neon/kit.",
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/kit"
   ],
   "engines": {
     "node": ">=18.0.0"
   },
   "scripts": {
     "sync:kit": "node scripts/sync-kit.mjs",
+    "validate": "python scripts/validate_skill_catalog.py",
     "test": "node scripts/test-all.mjs",
-    "budget": "node scripts/check-token-budget.mjs",
-    "pack:dry": "npm run pack:dry --workspaces"
+    "pack:dry": "npm run pack:dry --workspace=@astra-neon/kit"
   },
   "license": "MIT"
 }

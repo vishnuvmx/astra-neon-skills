@@ -1,81 +1,39 @@
-# astra-neon-skills
+# astra-neon-skills (`@astra-neon/kit`)
 
-Modular, low-token **Google Antigravity** skills, zero-token verification scripts, and a real **persistent `hooks.json` harness**, packaged as three independent, zero-dependency npm packages.
+Godot-first (4.5+ → latest) AI game-development quality system with a bootstrapping intake meta-skill (`godot-director`), metadata-driven skill sorting & conflict blocking, anti-slop craft invariants, deterministic black-box validators, and Antigravity/Codex adapters.
 
-## Why Modular Packages + Hooks?
-
-1. **Markdown alone does not loop.** A `SKILL.md` or `loop.md` shapes behavior inside a turn, but only the harness (`/goal` or a `Stop` hook in `.agents/hooks.json`) prevents early stopping.
-2. **Progressive disclosure budget.** Antigravity injects every installed skill's `name`, `path`, and `description` into a shared **20,000-token customization budget** (separate from the 20,000-token rules budget). Keeping skills small and split across three packages keeps index overhead tiny.
-3. **Zero-token deterministic offloading.** Bundled `.mjs` and `.py` scripts verify plans, asset refs, bundle budgets, beat-sheets, and Godot headless runs for zero LLM tokens, printing compact `PASS`/`FAIL` summaries.
-4. **Honest log trimming.** Antigravity's `PostToolUse` hook does **not** receive command stdout/stderr in `stdin` (setting `overwriteResult` replaces the whole output). Log trimming here uses `PreToolUse` `overwrite.CommandLine` -> `run-trimmed.mjs` (Base64-safe for Windows PowerShell 5.1 & POSIX `sh`), while `PostToolUse` strictly tracks failure/quota telemetry without clobbering output.
-
-## Packages
-
-| Package | Bin | Contents |
-|---|---|---|
-| [`@astra-neon/kit`](./packages/kit) | `astra-kit` | **Single reusable all-in-one package** with presets (`godot`, `web`, `core`, `full`) — bundles skills, scripts, hooks, `GEMINI.md`, and `docs/plan.md` starter |
-| [`@astra-neon/core`](./packages/core) | `astra-core` | `astra-deep-think`, `astra-build-loop`, `astra-codebase-xray`, `astra-verify-adversarial`, `verify-plan.mjs`, `verify-loop-gate.mjs`, lean `rules/AGENTS.md` |
-| [`@astra-neon/hooks`](./packages/hooks) | `astra-hooks` | `stop-gate.mjs` (`Stop` hook + retry/stall/429 circuit breakers), `log-trim-pre.mjs` + `run-trimmed.mjs` (`PreToolUse` trimmer), `post-tool-audit.mjs` (`PostToolUse` telemetry), `astra-persistent-harness` |
-| [`@astra-neon/game-craft`](./packages/game-craft) | `astra-game` | 9 skills (`capture-harness-builder`, `astra-multimodal-qa`, `asset-foundry-3d-2d`, `shader-lighting-craft`, `ui-craft-inspector`, `audio-sync-synth`, `godot-camera-rig`, `godot-perf-physics`, `godot-aaa-vfx`) + 7 zero-token verifiers |
-
-Keep `@astra-neon/kit` synced after editing any sub-package: `npm run sync:kit`.
-
-## Licensing (MIT + Apache-2.0 Only)
-
-- First-party code and skills: **MIT License** ([`LICENSE`](./LICENSE))
-- Adapted Godot 4.8+, shader, camera, game-feel, and performance patterns: **Apache License, Version 2.0** from `awesome-gamedev-agent-skills` ([`NOTICE`](./NOTICE), [`THIRD_PARTY_LICENSES/Apache-2.0.txt`](./THIRD_PARTY_LICENSES/Apache-2.0.txt))
-- Runtime npm dependencies: **None** (Node.js built-ins only)
-
-Each package also includes a valid Antigravity `plugin.json` manifest, so it can be distributed either via **npm** or as an **Antigravity plugin**.
-
-## Templates
-
-- [`templates/GEMINI.md`](./templates/GEMINI.md) — Lean output rule, effort calibration (Neon vs. Hydrogen/Helium/Orchestrator), lazy MCP guidance, and the 2-strike reset rule.
-- [`templates/prompts/4-prompt-game-pipeline.md`](./templates/prompts/4-prompt-game-pipeline.md) — Ready-to-paste 4-stage game workflow (Spec Lock -> Graybox + `/goal` -> Fresh-Thread Visuals/HUD -> X-Ray Debug).
-
-## Install via `npx skills` (Open Agent Skills CLI)
-
-All 14 skills are also mirrored as self-contained skill folders in [`skills/`](./skills) (with their companion `scripts/`, `references/`, and `assets/`), so once pushed to GitHub anyone can install them directly via [`npx skills`](https://skills.sh):
+## Quickstart (Install → Run Director → Verify)
 
 ```bash
-# Install interactively from GitHub
-npx skills add <your-github-user>/astra-neon-skills
+# 1. Link locally (or use `npx @astra-neon/kit` once published)
+cd packages/kit && npm link
 
-# Or install specific skills directly
-npx skills add <your-github-user>/astra-neon-skills --skill godot-aaa-vfx --skill shader-lighting-craft
+# 2. Bootstrap a Godot 4.5+ project from an intake JSON (or run godot-director interactively)
+astra-kit init --intake project_intake.json --target /path/to/my-game --mode copy
 
-# Or test locally right now
-npx skills add d:/astra-neon-skills --list
+# 3. Verify project deterministically
+python scripts/audit_godot_project.py --project /path/to/my-game
+python scripts/check_godot_headless.py --godot godot --project /path/to/my-game
 ```
 
-For full project scaffolding (presets + `.agents/hooks.json` + `GEMINI.md` + `docs/plan.md`), use `@astra-neon/kit` (`astra-kit init --preset godot`).
+## Architecture
 
-## Local Verification
+- `catalog/skills/` — **Single source of truth** (24 skills: universal workflow, `godot-director`, Godot 4.5+ craft, and separate `engine: web` track).
+- `scripts/` — Zero-dep Python validators (`validate_skill_catalog.py`, `audit_godot_project.py`, `check_godot_headless.py`, `trim_tool_output.py`), `sync-kit.mjs`, and `test-all.mjs`.
+- `hooks/` — Antigravity `hooks.json` templates (`Stop` gate + `PreToolUse` command trimmer + `PostToolUse` telemetry-only). Codex reads `AGENTS.md` natively.
+- `packages/kit/` — Generated single publishable npm package (`@astra-neon/kit`, zero runtime deps).
+- `skills/` — Generated mirror for `npx skills add <owner>/<repo>`.
+- `_archive/` — Archived pre-director multi-package layout (`MIGRATION_NOTES.md`).
+
+## Extend & Maintain
 
 ```bash
-npm test       # runs unit tests, hook contract tests, script tests, and skill budget check
-npm run budget # prints exact progressive-disclosure token footprint across all 11 skills
-npm run pack:dry
+npm run sync:kit    # propagates catalog/skills/, scripts/, hooks/ -> packages/kit/ & skills/
+npm run validate    # runs validate_skill_catalog.py across catalog/skills/
+npm test            # full test suite + Scenarios A/B/C + fixture audits
+npm run pack:dry    # checks publishable tarball contents for @astra-neon/kit
 ```
-
-## Publishing to npm
-
-All three packages use the `@astra-neon` scope with `"publishConfig": { "access": "public" }` and zero runtime dependencies.
-
-1. Log in to npm: `npm login`
-2. If you do not own the `@astra-neon` org on npm, rename `"name": "@astra-neon/<pkg>"` in each `packages/*/package.json` to your own scope (e.g. `"@<your-username>/astra-<pkg>"`).
-3. Bump versions if needed and verify tarballs:
-   ```bash
-   npm test
-   npm run pack:dry
-   ```
-4. Publish each package (or all workspaces):
-   ```bash
-   npm publish --workspace=@astra-neon/core --access public
-   npm publish --workspace=@astra-neon/hooks --access public
-   npm publish --workspace=@astra-neon/game-craft --access public
-   ```
 
 ## License
 
-MIT
+First-party work: **MIT** ([LICENSE](LICENSE)). Third-party adaptations (**Apache-2.0** & **MIT** only): [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES/](THIRD_PARTY_LICENSES/).

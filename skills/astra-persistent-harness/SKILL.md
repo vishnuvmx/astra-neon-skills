@@ -1,34 +1,36 @@
 ---
 name: astra-persistent-harness
-description: >-
-  Use when setting up Antigravity persistent verification loops (/goal + Stop
-  hook), noisy-command log trimming (PreToolUse wrapper), retry ceilings, and
-  429/quota circuit breakers in .agents/hooks.json.
+description: "Use when wiring Antigravity persistent verification loops (/goal + hooks.json Stop gate), PreToolUse command-output trimming, retry/429 circuit breakers, and Codex/Antigravity harness adapters."
+engine: universal
+dimension: any
+renderers: any
+platforms: any
+network: any
+tags: [workflow, hooks, harness, loop]
+phase: any
+tier: any
+depends_on: []
+conflicts_with: []
+verify_script: none
+budget: {lines: 150, tokens: 750}
 ---
 
 # Astra Persistent Harness
 
-Markdown skills shape *how* you work inside a turn, **not** whether the loop stops. Real Astra-style persistence comes from pairing lean skills with:
+Markdown skills shape *how* you work inside a turn; they **cannot** force continuation when a model decides to stop early. True persistence requires harness enforcement:
 
-1. **Antigravity `/goal`** (built-in stop interception), and/or
-2. **`.agents/hooks.json` `Stop` hook** (`stop-gate.mjs`) running a deterministic verifier with circuit breakers.
+- **Antigravity:** `/goal` + `.agents/hooks.json` (`Stop` hook `scripts/stop-gate.mjs`).
+- **Codex:** Reads `AGENTS.md` natively; run the exact verify command from `AGENTS.md` explicitly (no Antigravity `hooks.json` required).
 
-## Setup
+## Honest Wiring Status
 
-Run in the project root:
+- `stop-gate.mjs` **is inert** unless `.agents/astra-hooks.json` has `"enabled": true` **and** a non-empty `"verifyCommand"`.
+- Antigravity `PostToolUse` does **not** receive stdout/stderr in `stdin` (and setting `overwriteResult` replaces the entire tool result). Log trimming therefore uses `PreToolUse` `overwrite.CommandLine` → `scripts/run-trimmed.mjs`, while `scripts/post-tool-audit.mjs` records failure/429 telemetry only (`{}`).
+- Copy `assets/hooks.json` and `assets/astra-hooks.json` into `.agents/` (and scripts into `.agents/astra-hooks/`), or run `astra-kit init`.
 
-```bash
-npx @astra-neon/hooks init --verify "npm test"
-```
+## Mandatory Safety Guardrails
 
-This creates:
-- `.agents/hooks.json` (wires `Stop`, `PreToolUse`, and `PostToolUse`)
-- `.agents/astra-hooks.json` (tunable thresholds: `verifyCommand`, `maxRetries`, `maxRepeatedFailures`, `logTrim.patterns`)
-- `.agents/astra-hooks/*.mjs` (zero-dependency Node hook scripts)
+- Always keep a retry ceiling (`maxRetries: 12`) and identical-failure stall breaker (`maxRepeatedFailures: 3`).
+- Fail fast (`{"decision":"stop"}`) on `429`/quota errors, `USER_CANCELED`, `ERROR`, or any `terminationReason !== "NO_TOOL_CALL"`.
 
-## Guardrails
-
-- **Always set a retry ceiling** (`maxRetries: 12`) and **stall breaker** (`maxRepeatedFailures: 3`).
-- **Fail fast on quota/429**: `stop-gate.mjs` exits cleanly with `{"decision":"stop"}` on `429`, quota, rate-limit, `USER_CANCELED`, or `ERROR`.
-- **Log trimming mechanics**: Because Antigravity `PostToolUse` does **not** receive command stdout/stderr, noisy-log compression runs via `PreToolUse` `overwrite.CommandLine` -> `run-trimmed.mjs` (full log saved to disk, only errors + last 30 lines returned). See [hooks-contract.md](./references/hooks-contract.md).
-- **Disable cleanly**: Set `"enabled": false` in `.agents/astra-hooks.json` (or remove the hook entry) when doing exploratory Q&A.
+See [hooks-contract.md](references/hooks-contract.md) for the exact protojson I/O contract.

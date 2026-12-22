@@ -1,7 +1,7 @@
 {
   "name": "@astra-neon/kit",
-  "version": "0.1.0",
-  "description": "All-in-one reusable Antigravity starter kit: preset-based installer (godot, web, core, full) bundling lean skills, zero-token verifiers, and persistent hooks. Zero dependencies, MIT + Apache-2.0 compliant.",
+  "version": "0.2.0",
+  "description": "Godot-first (4.5+) AI game-dev quality kit: godot-director intake, metadata-driven skill sorting, anti-slop craft skills, black-box validators, and Antigravity/Codex adapters. Zero runtime deps.",
   "type": "module",
   "bin": {
     "astra-kit": "./bin/cli.mjs"
@@ -26,12 +26,12 @@
   },
   "keywords": [
     "antigravity",
+    "codex",
     "godot",
     "skills",
     "hooks",
-    "starter-kit",
     "gamedev",
-    "gemini"
+    "validators"
   ],
   "license": "MIT",
   "publishConfig": {

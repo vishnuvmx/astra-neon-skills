@@ -1,32 +1,37 @@
 ---
 name: astra-codebase-xray
-description: >-
-  Use when a bug survives a first fix attempt, behaves unexpectedly across
-  modules, or triggers whack-a-mole regressions. Forces root-cause tracing
-  (file:line) and a minimal regression test before editing code.
+description: "Use when a bug survives a first fix attempt, causes whack-a-mole regressions, or behaves unexpectedly across files. Freezes edits, traces root cause (file:line), and requires a regression test."
+engine: universal
+dimension: any
+renderers: any
+platforms: any
+network: any
+tags: [workflow, debugging, root-cause]
+phase: any
+tier: any
+depends_on: []
+conflicts_with: []
+verify_script: none
+budget: {lines: 120, tokens: 600}
 ---
 
 # Astra Codebase X-Ray
 
-Stop blind patching. Diagnose the exact root cause before changing a single line.
+Stop blind patching. Diagnose the confirmed root cause before touching source files.
 
 ## Procedure
 
-1. **Freeze edits**: Do not modify source files yet.
-2. **Reproduce & capture evidence**: Collect the exact symptom, stderr/console lines, stack trace, or screenshot state.
-3. **Trace producer → consumer**:
-   - Follow the execution path across files from input/trigger to the state producer to the failing consumer.
-   - Check coordinate systems, units, timestep order, lifecycle resets, async races, and stale references.
+1. **Freeze edits**: Do not modify source files during diagnosis.
+2. **Collect evidence**: Exact symptom, error/stderr lines, stack trace, frame/capture state.
+3. **Trace producer → consumer**: Follow execution across files from input/trigger to the state producer to the failing consumer (units, coordinate spaces, physics tick order, deferred calls, async races, stale references).
 4. **Report confirmed root cause**:
    - Exact `file:line` where state diverges from expectation.
-   - Why the previous fix missed it (or introduced a side effect).
-   - Smallest root-cause fix + a deterministic regression check.
-5. **Gate & apply**:
-   - Wait for user confirmation **only** if the fix changes `docs/plan.md` contracts or public APIs.
-   - Otherwise apply the minimal fix and run the regression check + original repro command.
+   - Why the previous fix missed it (or introduced a regression).
+   - Minimal root-cause fix + deterministic regression test.
+5. **Apply & verify**: Ask user confirmation only if changing `GAME_SPEC.md` or `docs/plan.md` contracts; otherwise apply the minimal fix and re-run both the regression test and original repro command.
 
-## Anti-Patterns
+## Anti-Patterns (Banned)
 
-- Adding try/catch, null guards, or magic offsets to hide symptoms without finding the producer.
+- Adding speculative `try`/null guards or magic offsets to hide symptoms.
 - Editing unrelated files in the same patch.
-- Repeating a third attempt in a poisoned thread instead of resetting to the last clean commit.
+- Attempting a 3rd patch in a poisoned thread instead of applying the two-strike reset rule.

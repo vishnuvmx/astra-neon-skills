@@ -1,11 +1,11 @@
 {
   "name": "astra-neon-kit",
-  "displayName": "Astra-Neon Reusable Kit",
-  "version": "0.1.0",
-  "description": "Single reusable Antigravity kit with presets (godot, web, core, full) combining lean skills, zero-token Godot 4.8+ / Web verifiers, and persistent Stop/PreToolUse hooks.",
+  "displayName": "Astra-Neon Godot Director Kit",
+  "version": "0.2.0",
+  "description": "Godot-first (4.5+) intake meta-skill, metadata skill sorter, anti-slop craft skills, black-box validators, and Antigravity/Codex adapters.",
   "suggestedPrompts": [
-    "Run astra-kit init --preset godot to set up skills, verifiers, and hooks",
-    "Use astra-deep-think to turn docs/requirements.md into a locked docs/plan.md",
-    "Run astra-kit doctor to audit installed skills and token budget"
+    "Run godot-director intake to generate GAME_SPEC.md, AGENTS.md, and mount matching skills",
+    "Audit this Godot 4.5+ project with audit_godot_project.py and check_godot_headless.py",
+    "Run astra-codebase-xray on this repeating bug before editing code"
   ]
 }

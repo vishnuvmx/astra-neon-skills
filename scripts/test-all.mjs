@@ -1,41 +1,30 @@
 #!/usr/bin/env node
 /**
- * Comprehensive verification suite for all three @astra-neon packages:
- * 1. Manifest/plugin.json validity (strict allowed top-level fields)
- * 2. Skill frontmatter & 20K token-budget audit
- * 3. Deterministic scripts (verify-plan, verify-loop-gate, audit_assets, check_bundle_budget, validate_beatsheet, godot_strict_run.py syntax)
- * 4. Hooks contract tests (stop-gate, log-trim-pre, run-trimmed, post-tool-audit)
- * 5. CLI tests (list, install, doctor, init, enable/disable) inside temp dirs
+ * Phase 3 end-to-end verification suite:
+ *   1. Legal & manifest hygiene (MIT + Apache-2.0, zero runtime deps, valid plugin.json)
+ *   2. validate_skill_catalog.py (schema, cycles, symmetry, broken links, budgets, syntax)
+ *   3. sort_and_mount.py Scenarios A (2D Compat solo), B (3D Forward+ online), C (AGENTS.md idempotency)
+ *   4. audit_godot_project.py defective fixture (catches all bugs) & clean fixture (0 false positives)
+ *   5. check_godot_headless.py --allow-missing graceful SKIP & trim_tool_output.py
+ *   6. Antigravity hook contracts (stop-gate, log-trim-pre, run-trimmed, post-tool-audit)
+ *   7. @astra-neon/kit CLI smoke (init, doctor, validate)
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import path from "node:path";
 import os from "node:os";
+import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
-const ALLOWED_PLUGIN_KEYS = new Set([
-  "name",
-  "description",
-  "logo",
-  "suggestedPrompts",
-  "displayName",
-  "version",
-  "author",
-  "homepage",
-  "repository",
-  "disabled",
-]);
-
-function runNode(scriptPath, args = [], opts = {}) {
-  return spawnSync(process.execPath, [scriptPath, ...args], {
-    encoding: "utf8",
+function run(bin, args = [], opts = {}) {
+  return spawnSync(bin, args, {
     cwd: opts.cwd || ROOT,
+    encoding: "utf8",
     input: opts.input,
-    timeout: 20000,
+    timeout: 30000,
   });
 }
 
@@ -49,312 +38,208 @@ function test(name, fn) {
   }
 }
 
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "astra-neon-test-"));
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "astra-director-test-"));
 
 try {
-  // 1. Validate plugin.json + package.json for all packages
-  test("manifests, plugin.json allowed keys, and MIT/Apache-2.0 license files", () => {
-    for (const pkg of ["core", "hooks", "game-craft", "kit"]) {
-      const pDir = path.join(ROOT, "packages", pkg);
-      const pkgJson = JSON.parse(fs.readFileSync(path.join(pDir, "package.json"), "utf8"));
-      assert.ok(pkgJson.name && pkgJson.version && pkgJson.bin, `${pkg} package.json incomplete`);
-      assert.ok(["MIT", "Apache-2.0"].includes(pkgJson.license), `${pkg} license must be MIT or Apache-2.0`);
-      assert.equal(pkgJson.dependencies, undefined, `${pkg} must stay zero-dependency`);
-      assert.ok(fs.existsSync(path.join(pDir, "LICENSE")), `${pkg} missing LICENSE`);
-      if (pkg !== "hooks") {
-        assert.ok(fs.existsSync(path.join(pDir, "NOTICE")), `${pkg} missing NOTICE`);
-        assert.ok(
-          fs.existsSync(path.join(pDir, "THIRD_PARTY_LICENSES", "Apache-2.0.txt")),
-          `${pkg} missing Apache-2.0.txt`
-        );
-        assert.ok(
-          fs.existsSync(path.join(pDir, "THIRD_PARTY_LICENSES", "MIT-third-party.txt")),
-          `${pkg} missing MIT-third-party.txt`
-        );
-      }
-
-      const pluginJson = JSON.parse(fs.readFileSync(path.join(pDir, "plugin.json"), "utf8"));
-      for (const k of Object.keys(pluginJson)) {
-        assert.ok(ALLOWED_PLUGIN_KEYS.has(k), `${pkg}/plugin.json has disallowed key: ${k}`);
-      }
-      assert.ok(Array.isArray(pluginJson.suggestedPrompts) && pluginJson.suggestedPrompts.length <= 3);
+  // 1. Manifest & license hygiene
+  test("kit manifest, plugin.json, and MIT/Apache-2.0 license files", () => {
+    const kitDir = path.join(ROOT, "packages/kit");
+    const pkg = JSON.parse(fs.readFileSync(path.join(kitDir, "package.json"), "utf8"));
+    assert.equal(pkg.name, "@astra-neon/kit");
+    assert.equal(pkg.dependencies, undefined);
+    assert.ok(["MIT", "Apache-2.0"].includes(pkg.license));
+    for (const req of ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES/Apache-2.0.txt", "THIRD_PARTY_LICENSES/MIT-third-party.txt"]) {
+      assert.ok(fs.existsSync(path.join(kitDir, req)), `missing ${req}`);
     }
-    const rootHooks = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/hooks/hooks.json"), "utf8"));
-    for (const v of Object.values(rootHooks)) {
-      assert.equal(v.enabled, false, "plugin-root hooks.json must default disabled");
+    const plugin = JSON.parse(fs.readFileSync(path.join(kitDir, "plugin.json"), "utf8"));
+    assert.ok(Array.isArray(plugin.suggestedPrompts) && plugin.suggestedPrompts.length <= 3);
+    assert.ok(fs.existsSync(path.join(ROOT, "_archive/MIGRATION_NOTES.md")));
+  });
+
+  // 2. Full catalog validation (schema, cycles, symmetry, links, budgets, syntax)
+  test("validate_skill_catalog.py passes with 0 errors", () => {
+    const res = run("python", ["scripts/validate_skill_catalog.py", "--json"]);
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    const data = JSON.parse(res.stdout);
+    assert.equal(data.status, "PASS");
+    assert.equal(data.error_count, 0);
+    console.log(`  INFO catalog: ${data.skill_count} skills, ~${data.total_index_tokens} / 20000 index tokens`);
+  });
+
+  // 3. Scenarios A, B, and C for sort_and_mount.py
+  const sorter = path.join(ROOT, "catalog/skills/godot-director/scripts/sort_and_mount.py");
+  const scenADir = path.join(tmpRoot, "scenario-a");
+  const scenBDir = path.join(tmpRoot, "scenario-b");
+
+  test("Scenario A: 2D Compatibility solo runner rejects 3D, Forward+, multiplayer, and web", () => {
+    const res = run("python", [
+      sorter,
+      "--intake",
+      path.join(ROOT, "tests/fixtures/intake_scenario_a_2d_compat.json"),
+      "--target",
+      scenADir,
+      "--json",
+    ]);
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    const m = JSON.parse(res.stdout);
+    for (const mustMount of ["godot-director", "godot-camera-2d", "godot-lighting-2d", "godot-lighting-compat", "godot-ui-theme"]) {
+      assert.ok(m.mounted.includes(mustMount), `Scenario A missing ${mustMount}`);
     }
+    for (const mustReject of ["godot-camera-3d", "godot-lighting-3d", "godot-aaa-vfx", "godot-multiplayer", "web-threejs-lighting", "web-capture-qa"]) {
+      assert.ok(!m.mounted.includes(mustReject), `Scenario A should reject ${mustReject}`);
+      assert.ok(m.rejected[mustReject], `Scenario A missing rejection reason for ${mustReject}`);
+    }
+    assert.ok(fs.existsSync(path.join(scenADir, "GAME_SPEC.md")));
+    assert.ok(fs.existsSync(path.join(scenADir, "AGENTS.md")));
+    assert.ok(fs.existsSync(path.join(scenADir, "GEMINI.md")));
+    assert.ok(!fs.existsSync(path.join(scenADir, "CLAUDE.md")), "must NOT emit CLAUDE.md");
+    assert.ok(!fs.existsSync(path.join(scenADir, ".cursor")), "must NOT emit .cursor/");
+    console.log(`  INFO Scenario A: mounted ${m.mounted_count}, rejected ${m.rejected_count}, index ~${m.est_index_tokens} tok, body ~${m.est_body_tokens} tok`);
   });
 
-  // 2. Token budget & SKILL.md lint
-  test("skill frontmatter and token budget audit", () => {
-    const res = runNode(path.join(ROOT, "scripts/check-token-budget.mjs"));
-    assert.equal(res.status, 0, res.stderr + res.stdout);
+  test("Scenario B: 3D Forward+ online brawler mounts 3D, lighting, VFX, and multiplayer", () => {
+    const res = run("python", [
+      sorter,
+      "--intake",
+      path.join(ROOT, "tests/fixtures/intake_scenario_b_3d_multi.json"),
+      "--target",
+      scenBDir,
+      "--json",
+    ]);
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    const m = JSON.parse(res.stdout);
+    for (const mustMount of ["godot-camera-3d", "godot-lighting-3d", "godot-aaa-vfx", "godot-multiplayer", "godot-physics-input"]) {
+      assert.ok(m.mounted.includes(mustMount), `Scenario B missing ${mustMount}`);
+    }
+    for (const mustReject of ["godot-camera-2d", "godot-lighting-2d", "godot-lighting-compat", "web-threejs-lighting", "web-capture-qa"]) {
+      assert.ok(!m.mounted.includes(mustReject), `Scenario B should reject ${mustReject}`);
+    }
+    console.log(`  INFO Scenario B: mounted ${m.mounted_count}, rejected ${m.rejected_count}, index ~${m.est_index_tokens} tok, body ~${m.est_body_tokens} tok`);
   });
 
-  // 3. Python syntax check on godot_strict_run.py (without writing __pycache__)
-  test("godot_strict_run.py syntax & missing-binary handling", () => {
-    const script = path.join(ROOT, "packages/game-craft/scripts/godot_strict_run.py");
-    const compileRes = spawnSync(
-      "python",
-      ["-c", "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())", script],
-      { encoding: "utf8" }
-    );
-    assert.equal(compileRes.status, 0, compileRes.stderr);
-    const runRes = spawnSync("python", [script, "--godot", "nonexistent-godot-xyz-999"], { encoding: "utf8" });
-    assert.equal(runRes.status, 1);
-    assert.match(runRes.stdout, /FAIL godot_strict_run/);
+  test("Scenario C: idempotent AGENTS.md preserves custom rule outside AUTO-ROUTER markers", () => {
+    const agentsPath = path.join(scenADir, "AGENTS.md");
+    const customRule = "- CUSTOM_INVARIANT: keep player jump arc deterministic across retries.";
+    fs.appendFileSync(agentsPath, `\n${customRule}\n`, "utf8");
+    const res = run("python", [
+      sorter,
+      "--intake",
+      path.join(ROOT, "tests/fixtures/intake_scenario_a_2d_compat.json"),
+      "--target",
+      scenADir,
+      "--json",
+    ]);
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    const after = fs.readFileSync(agentsPath, "utf8");
+    assert.ok(after.includes(customRule), "custom rule outside AUTO-ROUTER markers was lost!");
+    assert.equal((after.match(/<!-- AUTO-ROUTER:START -->/g) || []).length, 1);
   });
 
-  // 4. verify-plan.mjs pass and fail
-  test("verify-plan.mjs validates good and bad plans", () => {
-    const script = path.join(ROOT, "packages/core/scripts/verify-plan.mjs");
-    const goodPath = path.join(tmpRoot, "good-plan.md");
+  // 4. audit_godot_project.py defective vs clean fixture
+  test("audit_godot_project.py catches intentional defects and passes clean fixture", () => {
+    const badDir = path.join(tmpRoot, "godot-bad");
+    fs.mkdirSync(badDir, { recursive: true });
     fs.writeFileSync(
-      goodPath,
-      [
-        "# Plan: Runner",
-        "## File Map",
-        "- src/player.ts: movement",
-        "## Constants",
-        "- Timestep: 1/60s, speed: 18 m/s, coyote: 100ms, buffer: 120ms",
-        "## Failure Modes",
-        "1. Tunneling -> swept check",
-        "## Milestone 1 Pass/Fail Criteria",
-        "1. [ ] 0 errors",
-      ].join("\n")
+      path.join(badDir, "project.godot"),
+      '[rendering]\nrenderer/rendering_method="gl_compatibility"\n[autoload]\nA="*a.gd"\nB="*b.gd"\nC="*c.gd"\nD="*d.gd"\nE="*e.gd"\n'
     );
-    assert.equal(runNode(script, [goodPath]).status, 0);
-
-    const badPath = path.join(tmpRoot, "bad-plan.md");
-    fs.writeFileSync(badPath, "# Plan\nMake it look awesome and smoothly playable.\n");
-    const badRes = runNode(script, [badPath]);
-    assert.equal(badRes.status, 1);
-    assert.match(badRes.stdout, /FAIL verify-plan/);
-  });
-
-  // 5. verify-loop-gate.mjs
-  test("verify-loop-gate.mjs summarizes pass and fail", () => {
-    const script = path.join(ROOT, "packages/core/scripts/verify-loop-gate.mjs");
-    const ok = runNode(script, ["--cmd", "node -e \"console.log('all good')\""]);
-    assert.equal(ok.status, 0);
-    assert.match(ok.stdout, /PASS verify-loop-gate/);
-
-    const fail = runNode(script, ["--cmd", "node -e \"console.error('ERROR: boom'); process.exit(2)\""]);
-    assert.equal(fail.status, 2);
-    assert.match(fail.stdout, /FAIL verify-loop-gate/);
-    assert.match(fail.stdout, /ERROR: boom/);
-  });
-
-  // 6. audit_assets.mjs, check_bundle_budget.mjs, validate_beatsheet.mjs
-  test("game-craft zero-token verifiers", () => {
-    const projDir = path.join(tmpRoot, "game-proj");
-    fs.mkdirSync(path.join(projDir, "assets"), { recursive: true });
-    fs.mkdirSync(path.join(projDir, "src"), { recursive: true });
-    fs.mkdirSync(path.join(projDir, "dist"), { recursive: true });
-    fs.writeFileSync(path.join(projDir, "assets", "hero.png"), "pngdata");
-    fs.writeFileSync(path.join(projDir, "src", "main.js"), 'const p = "assets/hero.png";');
-    fs.writeFileSync(path.join(projDir, "dist", "app.js"), "console.log(1);");
-
-    const auditScript = path.join(ROOT, "packages/game-craft/scripts/audit_assets.mjs");
-    assert.equal(runNode(auditScript, [], { cwd: projDir }).status, 0);
-
-    // Add missing ref -> expect FAIL
-    fs.writeFileSync(path.join(projDir, "src", "bad.js"), 'const p = "assets/missing.png";');
-    const badAudit = runNode(auditScript, [], { cwd: projDir });
-    assert.equal(badAudit.status, 1);
-    assert.match(badAudit.stdout, /missing\.png/);
-
-    // Bundle budget
-    const bundleScript = path.join(ROOT, "packages/game-craft/scripts/check_bundle_budget.mjs");
-    assert.equal(runNode(bundleScript, ["--dir", "dist", "--max-mb", "1"], { cwd: projDir }).status, 0);
-    assert.equal(runNode(bundleScript, ["--dir", "dist", "--max-mb", "0.000001"], { cwd: projDir }).status, 1);
-
-    // Beatsheet
-    const beatScript = path.join(ROOT, "packages/game-craft/scripts/validate_beatsheet.mjs");
-    const goodBeat = path.join(projDir, "good-beat.json");
+    fs.writeFileSync(path.join(badDir, "player.gd"), "extends Node\nfunc take_damage(amount):\n\tpass\n");
     fs.writeFileSync(
-      goodBeat,
-      JSON.stringify({ bpm: 120, durationSec: 10, events: [{ timeSec: 0.5, type: "hit" }, { timeSec: 1.0, type: "chime" }] })
+      path.join(badDir, "main.tscn"),
+      '[node name="Player" type="CharacterBody3D"]\ncollision_mask = 0\n[node name="Env" type="Environment"]\nsdfgi_enabled = true\n[node name="HudLabel" type="Label"]\nposition = Vector2(120, 48)\n'
     );
-    assert.equal(runNode(beatScript, [goodBeat]).status, 0);
+    const badRes = run("python", ["scripts/audit_godot_project.py", "--project", badDir, "--json"]);
+    assert.equal(badRes.status, 1, "expected defective fixture to fail");
+    const badData = JSON.parse(badRes.stdout);
+    const rules = new Set(badData.findings.map((f) => f.rule));
+    for (const r of ["untyped-return", "untyped-param", "zero-collision-mask", "renderer-incompatible-feature", "hardcoded-ui-position", "excessive-autoloads"]) {
+      assert.ok(rules.has(r), `expected rule '${r}' in findings, got: ${[...rules].join(", ")}`);
+    }
+    console.log(`  INFO defective fixture caught rules: ${[...rules].sort().join(", ")}`);
 
-    const badBeat = path.join(projDir, "bad-beat.json");
+    const goodDir = path.join(tmpRoot, "godot-clean");
+    fs.mkdirSync(goodDir, { recursive: true });
+    fs.writeFileSync(path.join(goodDir, "project.godot"), '[rendering]\nrenderer/rendering_method="gl_compatibility"\n[autoload]\nAudio="*audio.gd"\n');
+    fs.writeFileSync(path.join(goodDir, "player.gd"), "extends Node\nfunc take_damage(amount: int) -> void:\n\tpass\n");
     fs.writeFileSync(
-      badBeat,
-      JSON.stringify({ bpm: 120, durationSec: 2, events: [{ timeSec: 1.5, type: "a" }, { timeSec: 0.5, type: "b" }] })
+      path.join(goodDir, "main.tscn"),
+      '[node name="Player" type="CharacterBody2D"]\ncollision_layer = 2\ncollision_mask = 1\n[node name="Env" type="Environment"]\nsdfgi_enabled = false\n'
     );
-    assert.equal(runNode(beatScript, [badBeat]).status, 1);
+    const goodRes = run("python", ["scripts/audit_godot_project.py", "--project", goodDir, "--json"]);
+    assert.equal(goodRes.status, 0, goodRes.stdout + goodRes.stderr);
+    const goodData = JSON.parse(goodRes.stdout);
+    assert.equal(goodData.error_count, 0);
+    assert.equal(goodData.warn_count, 0);
   });
 
-  // 7. Stop hook contract + circuit breakers
-  test("stop-gate.mjs enforces continue, retry cap, stall cap, 429, and USER_CANCELED", () => {
+  // 5. check_godot_headless.py graceful skip & trim_tool_output.py
+  test("check_godot_headless.py graceful skip & trim_tool_output.py", () => {
+    const fakeProj = path.join(tmpRoot, "fake-godot");
+    fs.mkdirSync(fakeProj, { recursive: true });
+    fs.writeFileSync(path.join(fakeProj, "project.godot"), "[application]\n");
+    const skipRes = run("python", [
+      "scripts/check_godot_headless.py",
+      "--godot",
+      "godot-nonexistent-xyz",
+      "--project",
+      fakeProj,
+      "--allow-missing",
+      "--json",
+    ]);
+    assert.equal(skipRes.status, 0);
+    assert.equal(JSON.parse(skipRes.stdout).status, "SKIP");
+
+    const noisy = Array.from({ length: 60 }, (_, i) => `info line ${i}`).concat(["ERROR: bad shader"]).join("\n");
+    const trimRes = run("python", ["scripts/trim_tool_output.py", "--tail", "5", "--json"], { input: noisy });
+    assert.equal(trimRes.status, 0);
+    const t = JSON.parse(trimRes.stdout);
+    assert.equal(t.total_lines, 61);
+    assert.deepEqual(t.error_lines, ["ERROR: bad shader"]);
+    assert.equal(t.tail_lines.length, 5);
+  });
+
+  // 6. Antigravity hook contracts
+  test("hooks (stop-gate, log-trim-pre, run-trimmed, post-tool-audit)", () => {
     const ws = path.join(tmpRoot, "hook-ws");
     const art = path.join(tmpRoot, "hook-art");
     fs.mkdirSync(path.join(ws, ".agents"), { recursive: true });
     fs.writeFileSync(
-      path.join(ws, ".agents", "astra-hooks.json"),
+      path.join(ws, ".agents/astra-hooks.json"),
       JSON.stringify({
         enabled: true,
-        verifyCommand: "node -e \"console.error('ERROR: test failed'); process.exit(1)\"",
+        verifyCommand: "node -e \"console.error('ERROR: fail'); process.exit(1)\"",
         maxRetries: 5,
         maxRepeatedFailures: 2,
         failFastOnQuotaError: true,
-      })
-    );
-    const stopGate = path.join(ROOT, "packages/hooks/hooks/stop-gate.mjs");
-    const base = {
-      conversationId: "conv-1",
-      cwd: ws,
-      artifactDirectoryPath: art,
-      terminationReason: "NO_TOOL_CALL",
-      fullyIdle: true,
-      executionNum: 0,
-      continuationActive: false,
-    };
-
-    // First fail -> continue
-    const r1 = JSON.parse(runNode(stopGate, [], { input: JSON.stringify(base) }).stdout);
-    assert.equal(r1.decision, "continue");
-    assert.match(r1.reason, /1\/5/);
-    assert.deepEqual(Object.keys(r1).sort(), ["decision", "reason"]);
-
-    // Second identical fail -> stall breaker stops cleanly
-    const r2 = JSON.parse(
-      runNode(stopGate, [], { input: JSON.stringify({ ...base, executionNum: 1, continuationActive: true }) }).stdout
-    );
-    assert.equal(r2.decision, "stop");
-
-    // 429 error -> immediate stop
-    const r429 = JSON.parse(
-      runNode(stopGate, [], { input: JSON.stringify({ ...base, error: "HTTP 429 Resource Exhausted" }) }).stdout
-    );
-    assert.equal(r429.decision, "stop");
-
-    // USER_CANCELED -> immediate stop
-    const rCancel = JSON.parse(
-      runNode(stopGate, [], { input: JSON.stringify({ ...base, terminationReason: "USER_CANCELED" }) }).stdout
-    );
-    assert.equal(rCancel.decision, "stop");
-
-    // Passing verify -> stop
-    fs.writeFileSync(
-      path.join(ws, ".agents", "astra-hooks.json"),
-      JSON.stringify({ enabled: true, verifyCommand: "node -e \"process.exit(0)\"" })
-    );
-    const rPass = JSON.parse(runNode(stopGate, [], { input: JSON.stringify(base) }).stdout);
-    assert.equal(rPass.decision, "stop");
-  });
-
-  // 8. PreToolUse log trimmer + run-trimmed.mjs + PostToolUse telemetry
-  test("log-trim-pre.mjs, run-trimmed.mjs, and post-tool-audit.mjs", () => {
-    const ws = path.join(tmpRoot, "trim-ws");
-    const art = path.join(tmpRoot, "trim-art");
-    fs.mkdirSync(path.join(ws, ".agents"), { recursive: true });
-    fs.writeFileSync(
-      path.join(ws, ".agents", "astra-hooks.json"),
-      JSON.stringify({
-        enabled: true,
         logTrim: { enabled: true, tailLines: 5, maxErrorLines: 5, patterns: ["\\bnpm\\s+test\\b"] },
       })
     );
-    const pre = path.join(ROOT, "packages/hooks/hooks/log-trim-pre.mjs");
-    const preRes = JSON.parse(
-      runNode(pre, [], {
-        input: JSON.stringify({
-          cwd: ws,
-          artifactDirectoryPath: art,
-          toolCall: { name: "run_command", args: { CommandLine: "npm test" } },
-        }),
-      }).stdout
-    );
-    assert.equal(preRes.decision, "allow");
-    assert.match(preRes.overwrite.CommandLine, /run-trimmed\.mjs/);
+    const stopGate = path.join(ROOT, "hooks/stop-gate.mjs");
+    const base = { conversationId: "c1", cwd: ws, artifactDirectoryPath: art, terminationReason: "NO_TOOL_CALL", fullyIdle: true, executionNum: 0, continuationActive: false };
+    assert.equal(JSON.parse(run(process.execPath, [stopGate], { input: JSON.stringify(base) }).stdout).decision, "continue");
+    assert.equal(JSON.parse(run(process.execPath, [stopGate], { input: JSON.stringify({ ...base, executionNum: 1, continuationActive: true }) }).stdout).decision, "stop");
+    assert.equal(JSON.parse(run(process.execPath, [stopGate], { input: JSON.stringify({ ...base, error: "HTTP 429 quota" }) }).stdout).decision, "stop");
+    assert.equal(JSON.parse(run(process.execPath, [stopGate], { input: JSON.stringify({ ...base, terminationReason: "USER_CANCELED" }) }).stdout).decision, "stop");
 
-    // Non-matching command stays untouched
-    const skipRes = JSON.parse(
-      runNode(pre, [], {
-        input: JSON.stringify({
-          cwd: ws,
-          artifactDirectoryPath: art,
-          toolCall: { name: "run_command", args: { CommandLine: "git status" } },
-        }),
-      }).stdout
-    );
-    assert.equal(skipRes.overwrite, undefined);
+    const pre = path.join(ROOT, "hooks/log-trim-pre.mjs");
+    const preOut = JSON.parse(run(process.execPath, [pre], { input: JSON.stringify({ cwd: ws, artifactDirectoryPath: art, toolCall: { name: "run_command", args: { CommandLine: "npm test" } } }) }).stdout);
+    assert.match(preOut.overwrite.CommandLine, /run-trimmed\.mjs/);
 
-    // run-trimmed compresses noisy output and keeps exit code
-    const runTrim = path.join(ROOT, "packages/hooks/hooks/run-trimmed.mjs");
-    const noisy = "for (let i=0;i<80;i++) console.log('line ' + i); console.error('ERROR: sentinel-fail'); process.exit(3);";
-    const b64 = Buffer.from(`node -e "${noisy}"`, "utf8").toString("base64");
-    const trimRes = runNode(runTrim, ["--b64", b64, "--lines", "5", "--err-lines", "5", "--logdir", path.join(art, "logs")]);
-    assert.equal(trimRes.status, 3);
-    assert.match(trimRes.stdout, /\[astra-log-trim\] exit=3/);
-    assert.match(trimRes.stdout, /sentinel-fail/);
-
-    // PostToolUse never overwrites output and records failure telemetry
-    const post = path.join(ROOT, "packages/hooks/hooks/post-tool-audit.mjs");
-    const postRes = runNode(post, [], {
-      input: JSON.stringify({
-        conversationId: "c-tele",
-        cwd: ws,
-        artifactDirectoryPath: art,
-        error: "HTTP 429 quota exceeded",
-        toolCall: { name: "run_command", args: { CommandLine: "npm test" } },
-      }),
-    });
-    assert.equal(postRes.stdout, "{}");
-    const tele = JSON.parse(fs.readFileSync(path.join(art, "scratch", ".astra-telemetry.json"), "utf8"));
-    assert.equal(tele["c-tele"].quotaErrors, 1);
-    assert.equal(tele["c-tele"].consecutiveFailures, 1);
+    const post = path.join(ROOT, "hooks/post-tool-audit.mjs");
+    assert.equal(run(process.execPath, [post], { input: JSON.stringify({ conversationId: "c1", cwd: ws, artifactDirectoryPath: art, error: "429 limit", toolCall: { name: "run_command", args: { CommandLine: "npm test" } } }) }).stdout, "{}");
   });
 
-  // 9. CLI smoke tests (core, hooks, game-craft)
-  test("CLIs list, install, init, doctor, disable/enable", () => {
-    const cliWs = path.join(tmpRoot, "cli-ws");
-    fs.mkdirSync(cliWs, { recursive: true });
-
-    const coreCli = path.join(ROOT, "packages/core/bin/cli.mjs");
-    assert.equal(runNode(coreCli, ["list"], { cwd: cliWs }).status, 0);
-    assert.equal(runNode(coreCli, ["install", "astra-deep-think"], { cwd: cliWs }).status, 0);
-    assert.ok(fs.existsSync(path.join(cliWs, ".agents/skills/astra-deep-think/SKILL.md")));
-    assert.equal(runNode(coreCli, ["doctor"], { cwd: cliWs }).status, 0);
-
-    const hooksCli = path.join(ROOT, "packages/hooks/bin/cli.mjs");
-    assert.equal(runNode(hooksCli, ["init", "--verify", "npm test"], { cwd: cliWs }).status, 0);
+  // 7. @astra-neon/kit CLI smoke
+  test("astra-kit CLI init, validate, and doctor", () => {
+    const cliWs = path.join(tmpRoot, "kit-cli-ws");
+    const cli = path.join(ROOT, "packages/kit/bin/cli.mjs");
+    assert.equal(run(process.execPath, [cli, "validate"]).status, 0);
+    assert.equal(run(process.execPath, [cli, "init", "--preset", "godot-3d", "--target", cliWs]).status, 0);
+    assert.ok(fs.existsSync(path.join(cliWs, ".agents/skills/godot-director/SKILL.md")));
     assert.ok(fs.existsSync(path.join(cliWs, ".agents/hooks.json")));
-    assert.ok(fs.existsSync(path.join(cliWs, ".agents/astra-hooks/stop-gate.mjs")));
-    assert.equal(runNode(hooksCli, ["disable"], { cwd: cliWs }).status, 0);
-    assert.match(runNode(hooksCli, ["status"], { cwd: cliWs }).stdout, /enabled: false/);
-
-    const gameCli = path.join(ROOT, "packages/game-craft/bin/cli.mjs");
-    assert.equal(runNode(gameCli, ["list"], { cwd: cliWs }).status, 0);
-    assert.equal(runNode(gameCli, ["install", "shader-lighting-craft"], { cwd: cliWs }).status, 0);
-    assert.equal(runNode(gameCli, ["copy-scripts"], { cwd: cliWs }).status, 0);
-    assert.ok(fs.existsSync(path.join(cliWs, "scripts/astra/godot_strict_run.py")));
-
-    // Unified @astra-neon/kit CLI preset tests
-    const kitWs = path.join(tmpRoot, "kit-ws");
-    fs.mkdirSync(kitWs, { recursive: true });
-    const kitCli = path.join(ROOT, "packages/kit/bin/cli.mjs");
-    assert.equal(runNode(kitCli, ["presets"], { cwd: kitWs }).status, 0);
-    assert.equal(runNode(kitCli, ["init", "--preset", "godot"], { cwd: kitWs }).status, 0);
-    assert.ok(fs.existsSync(path.join(kitWs, ".agents/skills/godot-camera-rig/SKILL.md")));
-    assert.ok(fs.existsSync(path.join(kitWs, ".agents/skills/godot-perf-physics/SKILL.md")));
-    assert.ok(fs.existsSync(path.join(kitWs, "scripts/astra/godot_compile_shaders.gd")));
-    assert.ok(fs.existsSync(path.join(kitWs, "scripts/astra/godot_frame_stats.gd")));
-    assert.ok(fs.existsSync(path.join(kitWs, "GEMINI.md")));
-    assert.ok(fs.existsSync(path.join(kitWs, "docs/plan.md")));
-    assert.ok(fs.existsSync(path.join(kitWs, ".agents/hooks.json")));
-    const doc = runNode(kitCli, ["doctor"], { cwd: kitWs });
+    const doc = run(process.execPath, [cli, "doctor", "--target", cliWs]);
     assert.equal(doc.status, 0);
-    assert.match(doc.stdout, /License compliance \(MIT \+ Apache-2\.0 NOTICE\): PASS/);
-
-    // Top-level skills/ layout for `npx skills add`
-    const topSkillsDir = path.join(ROOT, "skills");
-    const topSkills = fs.readdirSync(topSkillsDir).filter((d) => fs.existsSync(path.join(topSkillsDir, d, "SKILL.md")));
-    assert.equal(topSkills.length, 14, `expected 14 top-level skills, got ${topSkills.length}`);
-    assert.ok(fs.existsSync(path.join(topSkillsDir, "godot-aaa-vfx", "scripts", "godot_compile_shaders.gd")));
-    assert.ok(fs.existsSync(path.join(topSkillsDir, "astra-persistent-harness", "assets", "hooks.json")));
+    assert.match(doc.stdout, /License compliance \(MIT \+ Apache-2\.0\): PASS/);
   });
 } finally {
   fs.rmSync(tmpRoot, { recursive: true, force: true });

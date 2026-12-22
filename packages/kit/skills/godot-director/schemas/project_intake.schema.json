@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Astra-Neon Godot Project Intake",
+  "type": "object",
+  "required": ["project_name", "engine", "dimension", "renderer", "platforms", "network", "tier"],
+  "properties": {
+    "project_name": { "type": "string", "minLength": 1 },
+    "engine": { "enum": ["godot", "web"] },
+    "godot_version": { "type": "string", "default": "4.8" },
+    "dimension": { "enum": ["2d", "2.5d", "3d"] },
+    "genre_loop": { "type": "string", "default": "" },
+    "renderer": { "enum": ["forward_plus", "mobile", "compatibility"] },
+    "platforms": {
+      "type": "array",
+      "items": { "enum": ["desktop", "android", "web"] },
+      "minItems": 1
+    },
+    "art_direction": { "type": "string", "default": "stylized crisp silhouettes" },
+    "palette_hex": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+      "minItems": 4,
+      "maxItems": 8
+    },
+    "ban_list": { "type": "array", "items": { "type": "string" } },
+    "unit_scale": { "type": "string", "default": "1 unit = 1m" },
+    "physics_hz": { "type": "integer", "minimum": 30, "maximum": 240, "default": 60 },
+    "network": { "enum": ["solo", "coop_local", "online"] },
+    "tier": { "enum": ["jam", "production"] },
+    "controls_summary": { "type": "string", "default": "" },
+    "non_goals": { "type": "array", "items": { "type": "string" } },
+    "tools": {
+      "type": "object",
+      "properties": {
+        "godot_bin": { "type": "string", "default": "godot" },
+        "godot_mcp": { "type": "boolean", "default": false },
+        "blockbench_mcp": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}
