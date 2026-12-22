@@ -1,10 +1,10 @@
 {
   "name": "@vishnuvmx/astra-neon-kit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Godot-first (4.5+) AI game-dev quality kit: godot-director intake, metadata-driven skill sorting, anti-slop craft skills, black-box validators, and Antigravity/Codex adapters. Zero runtime deps.",
   "type": "module",
   "bin": {
-    "astra-kit": "./bin/cli.mjs"
+    "astra-kit": "bin/cli.mjs"
   },
   "files": [
     "bin/",
