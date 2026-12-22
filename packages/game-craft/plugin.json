@@ -1,0 +1,11 @@
+{
+  "name": "astra-neon-game-craft",
+  "displayName": "Astra-Neon Game Craft",
+  "version": "0.1.0",
+  "description": "Nine modular game-dev skills (focused on Godot 4.8+ & Three.js) and zero-token verification scripts for AAA-quality VFX, cameras, lighting, HUD, and performance.",
+  "suggestedPrompts": [
+    "Use capture-harness-builder to wire strict Godot or Playwright soak tests",
+    "Inspect desktop and 390x844 captures with astra-multimodal-qa and ui-craft-inspector",
+    "Apply shader-lighting-craft 3-layer separation without changing physics constants"
+  ]
+}

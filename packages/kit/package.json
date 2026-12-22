@@ -1,0 +1,40 @@
+{
+  "name": "@astra-neon/kit",
+  "version": "0.1.0",
+  "description": "All-in-one reusable Antigravity starter kit: preset-based installer (godot, web, core, full) bundling lean skills, zero-token verifiers, and persistent hooks. Zero dependencies, MIT + Apache-2.0 compliant.",
+  "type": "module",
+  "bin": {
+    "astra-kit": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "skills/",
+    "scripts/",
+    "hooks/",
+    "templates/",
+    "plugin.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_LICENSES/"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "pack:dry": "npm pack --dry-run"
+  },
+  "keywords": [
+    "antigravity",
+    "godot",
+    "skills",
+    "hooks",
+    "starter-kit",
+    "gamedev",
+    "gemini"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}

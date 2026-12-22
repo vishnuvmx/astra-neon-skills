@@ -1,0 +1,11 @@
+{
+  "name": "astra-neon-core",
+  "displayName": "Astra-Neon Core Skills",
+  "version": "0.1.0",
+  "description": "Lean cognitive workflow skills (spec-lock, build loop, root-cause X-ray, adversarial verify) and zero-token verification scripts for Antigravity.",
+  "suggestedPrompts": [
+    "Use astra-deep-think to lock docs/plan.md before writing code",
+    "Run astra-codebase-xray on this repeating bug before editing",
+    "Execute astra-verify-adversarial soak and reset checks"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "astra-neon-kit",
+  "displayName": "Astra-Neon Reusable Kit",
+  "version": "0.1.0",
+  "description": "Single reusable Antigravity kit with presets (godot, web, core, full) combining lean skills, zero-token Godot 4.8+ / Web verifiers, and persistent Stop/PreToolUse hooks.",
+  "suggestedPrompts": [
+    "Run astra-kit init --preset godot to set up skills, verifiers, and hooks",
+    "Use astra-deep-think to turn docs/requirements.md into a locked docs/plan.md",
+    "Run astra-kit doctor to audit installed skills and token budget"
+  ]
+}

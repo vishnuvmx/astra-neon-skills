@@ -1,0 +1,20 @@
+{
+  "name": "astra-neon-skills-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Modular, low-token Antigravity skills, zero-token verification scripts, and persistent loop hooks inspired by Astra-style workflows.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "sync:kit": "node scripts/sync-kit.mjs",
+    "test": "node scripts/test-all.mjs",
+    "budget": "node scripts/check-token-budget.mjs",
+    "pack:dry": "npm run pack:dry --workspaces"
+  },
+  "license": "MIT"
+}

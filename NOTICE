@@ -1,0 +1,56 @@
+astra-neon-skills
+Copyright (c) 2026 astra-neon-skills contributors
+Licensed under the MIT License (see LICENSE).
+
+--------------------------------------------------------------------------------
+Third-Party Attributions (Apache-2.0 / MIT Only)
+--------------------------------------------------------------------------------
+
+1. awesome-gamedev-agent-skills
+   Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors
+   License: Apache License, Version 2.0
+   Source:  https://github.com/gamedev-skills/awesome-gamedev-agent-skills
+   Copy:    THIRD_PARTY_LICENSES/Apache-2.0.txt
+
+   Select Godot 4.8+, shader/lighting, camera, game-feel, and performance
+   patterns and adapted helper snippets in packages/core, packages/game-craft,
+   and packages/kit derive from awesome-gamedev-agent-skills (Apache-2.0).
+
+2. threejs-game-skills
+   Copyright (c) 2026 Majid Manzarpour
+   License: MIT License
+   Source:  https://github.com/majidmanzarpour/threejs-game-skills
+   Copy:    THIRD_PARTY_LICENSES/MIT-third-party.txt
+
+   AAA VFX choreography laws, NaN-safe depth-fade shader patterns, 10-category
+   visual scorecard thresholds, and cross-session progress continuity concepts
+   adapted for Godot 4.8+ in godot-aaa-vfx, astra-multimodal-qa, and
+   astra-build-loop.
+
+3. blender-skills (godot-export)
+   Copyright (c) 2026 blender-skills contributors
+   License: MIT License
+   Source:  https://github.com/arjun988/blender-skills
+   Copy:    THIRD_PARTY_LICENSES/MIT-third-party.txt
+
+   Blender-to-Godot GLB export checklist adapted in asset-foundry-3d-2d.
+
+4. Runtime dependencies
+   None. All packages in this repository use only Node.js built-in modules.
+
+5. Optional external tools referenced in documentation/templates
+   - Godot Engine (MIT License)
+   - Playwright (Apache License, Version 2.0)
+   - Three.js (MIT License)
+
+--------------------------------------------------------------------------------
+Trademark & Independence Disclaimer
+--------------------------------------------------------------------------------
+
+This is an independent, unofficial open-source project. All third-party product,
+model, engine, and company names referenced in documentation or skills
+(including but not limited to Google, Gemini, Antigravity, OpenAI, Godot Engine,
+Blender, Three.js, and Playwright) are trademarks or registered trademarks of
+their respective owners and are used strictly for descriptive compatibility
+purposes. Their mention does not imply affiliation with or endorsement by those
+owners.

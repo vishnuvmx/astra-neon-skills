@@ -1,0 +1,42 @@
+{
+  "astra-stop-gate": {
+    "enabled": false,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/stop-gate.mjs",
+        "timeout": 120
+      }
+    ]
+  },
+  "astra-log-trim": {
+    "enabled": false,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/log-trim-pre.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "astra-post-audit": {
+    "enabled": false,
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/post-tool-audit.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

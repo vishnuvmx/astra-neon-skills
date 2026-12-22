@@ -1,0 +1,11 @@
+node_modules/
+*.tgz
+.DS_Store
+Thumbs.db
+scratch/
+astra-logs/
+.astra-stop-state.json
+.astra-telemetry.json
+*.log
+__pycache__/
+*.pyc

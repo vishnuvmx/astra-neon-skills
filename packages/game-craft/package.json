@@ -1,0 +1,39 @@
+{
+  "name": "@astra-neon/game-craft",
+  "version": "0.1.0",
+  "description": "Lean Antigravity game-development skills (capture harness, multimodal QA, assets, shaders/lighting, HUD, audio sync) and zero-token verifiers.",
+  "type": "module",
+  "bin": {
+    "astra-game": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "skills/",
+    "scripts/",
+    "plugin.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_LICENSES/"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "pack:dry": "npm pack --dry-run"
+  },
+  "keywords": [
+    "antigravity",
+    "skills",
+    "gamedev",
+    "godot",
+    "threejs",
+    "playwright",
+    "shaders",
+    "qa"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}

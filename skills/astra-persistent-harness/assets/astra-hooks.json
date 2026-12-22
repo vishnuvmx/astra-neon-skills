@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "verifyCommand": "",
+  "verifyTimeoutSeconds": 90,
+  "maxRetries": 12,
+  "maxRepeatedFailures": 3,
+  "failFastOnQuotaError": true,
+  "waitForIdle": true,
+  "requirePlanFile": false,
+  "logTrim": {
+    "enabled": true,
+    "tailLines": 30,
+    "maxErrorLines": 25,
+    "patterns": [
+      "\\bnpm\\s+(install|ci|test|run\\s+build)\\b",
+      "\\bpnpm\\s+(install|test|build)\\b",
+      "\\bpytest\\b",
+      "\\bgodot\\b",
+      "\\bplaywright\\b",
+      "\\bvite\\s+build\\b",
+      "\\bcargo\\s+(build|test)\\b",
+      "\\btsc\\b"
+    ]
+  }
+}

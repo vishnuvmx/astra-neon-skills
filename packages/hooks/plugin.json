@@ -1,0 +1,11 @@
+{
+  "name": "astra-neon-hooks",
+  "displayName": "Astra-Neon Persistent Hooks",
+  "version": "0.1.0",
+  "description": "Deterministic Stop verification loop with retry/429 circuit breakers, PreToolUse noisy-command log trimming, and failure telemetry for Antigravity.",
+  "suggestedPrompts": [
+    "Initialize .agents/hooks.json with a safe Stop gate and log trimmer",
+    "Inspect .agents/astra-hooks.json circuit breaker and retry ceiling",
+    "Explain how to pair /goal with the Stop verification hook"
+  ]
+}
